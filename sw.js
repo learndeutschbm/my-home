@@ -1,6 +1,6 @@
 // Newest version first when online, saved copy when offline.
-const CACHE = 'my-home-v1';
-const FILES = ['/', '/draw', '/page.js', '/view.js', '/app.js', '/app.css', '/vendor/three-0.128.0.min.js', '/manifest.webmanifest', '/icons/icon-192.png'];
+const CACHE = 'my-home-v2';
+const FILES = ['/', '/draw', '/plan.js', '/page.js', '/view.js', '/app.js', '/app.css', '/vendor/three-0.128.0.min.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

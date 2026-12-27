@@ -14,7 +14,9 @@
   const say = (text) => { note.textContent = text; note.hidden = false; clearTimeout(timer); timer = setTimeout(() => { note.hidden = true; }, 7000); };
 
   document.getElementById('appshare').onclick = async () => {
-    const data = { title: 'My home', url: location.origin + '/' };
+    // If the plan was changed on this phone, the link carries the changed plan.
+    const plan = typeof HomePlan === 'object' && HomePlan.read(HomePlan.KEY);
+    const data = { title: 'My home', url: location.origin + '/' + (plan ? '#p=' + HomePlan.encode(plan) : '') };
     try {
       if (navigator.share) await navigator.share(data);
       else { await navigator.clipboard.writeText(data.url); say('Link copied.'); }
