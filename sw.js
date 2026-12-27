@@ -1,5 +1,5 @@
 // Newest version first when online, saved copy when offline.
-const CACHE = 'my-home-v6';
+const CACHE = 'my-home-v7';
 const FILES = ['/', '/draw', '/plan.js', '/page.js', '/build.js', '/view.js', '/docs.js', '/vendor/jspdf-2.5.2.min.js', '/app.js', '/app.css', '/vendor/three-0.128.0.min.js', '/manifest.webmanifest', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
