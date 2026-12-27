@@ -21,6 +21,10 @@ const UW=mapW([[0,0,3.8,0,[[.6,2.6,.3,2.2,'g']]],[3.8,0,3.8,1,[]],[3.8,1,7.7,1,[
 const OW=mapW([[7.7,3,11.5,3,[[1.3,1.2,.9,1.4,'g',2]]],[11.5,3,11.5,5.4,[]],[7.7,5.4,11.5,5.4,[]],[7.7,3,7.7,5.4,[[.12,.95,0,2.1,'d']]]]);
 {
 const $=i=>document.getElementById(i),N=n=>n.toFixed(1).replace('.0',''),I=n=>Math.round(n).toLocaleString('en-IN');
+/* distances the owner measured, and my guesses where none were given */
+const REAL={yard:3.5,rise:1,len:BW,dep:BD,bkL:2,bkR:1,drop:2.5,lf:1,lb:1.8,rf:2.5},moved=()=>Object.keys(REAL).some(k=>Math.abs(S[k]-REAL[k])>.04);
+/* once: the sliders could be moved by accident while scrolling, so go back to the measured distances and keep the old ones for an undo */
+try{if(!localStorage.getItem('sizes-checked')){const t=localStorage.getItem('ext2');if(t){localStorage.setItem('ext2-before',t);localStorage.setItem('ext2',JSON.stringify(REAL))}localStorage.setItem('sizes-checked','1')}}catch(e){}
 try{const q=JSON.parse(localStorage.getItem('ext2'));for(const k in S)if(Number.isFinite(q?.[k]))S[k]=q[k];if(SHARED)[S.len,S.dep]=[BW,BD]}catch(e){}
 const D=[['yard','Front room wall to stone wall',2.5,6,.1],['rise','Yard up to the road',.4,2,.1],['len','House width along the road',Math.min(8,Math.floor(BW)),Math.max(15,Math.ceil(BW)),.1],['dep','House depth, front to back',Math.min(6.5,Math.floor(BD)),Math.max(13,Math.ceil(BD)),.1],['drop','Height of the back wall',1,4,.1],['lf','Left front corner to side wall',.5,6,.1],['lb','Left back corner to side wall',.5,6,.1],['rf','Right front corner to right wall',.5,8,.1],['bkL','Left back corner to the drop',.5,8,.1],['bkR','Right back corner to the drop',.5,8,.1]];
 $('sl').innerHTML=D.map(([k,t,a,b,s])=>`<label for="${k}">${t} <b id="${k}v"></b><input id="${k}" type="range" min="${a}" max="${b}" step="${s}" value="${S[k]}"></label>`).join('');
@@ -51,6 +55,9 @@ const all=save=>{const X=S.len/BW,Y=S.dep/BD,F2=X*Y*10.7639,A=MD.area*F2,ter=(BW
  plans();if(save)try{localStorage.setItem('ext2',JSON.stringify(S))}catch(e){}on.forEach(f=>f())};
 for(const[k]of D)$(k).addEventListener('input',e=>{S[k]=+e.target.value;all(1)});
 {let last='',o='';for(const[n,,,,,,t]of FUR)if(n!==last){last=n;o+=`<li><b>${n}.</b> ${t||'Placed where you drew it.'}</li>`}$('fl').innerHTML=o}
+/* the sliders stay locked until asked for */
+{const f=$('szf'),u=$('szu'),r=$('szr'),o=$('szo'),put=v=>{for(const k in S)if(Number.isFinite(v[k]))S[k]=v[k];for(const d of D){const e=$(d[0]);if(e)e.value=S[d[0]]}all(1)},show=()=>{u.textContent=f.disabled?'Unlock to change sizes':'Lock sizes';r.hidden=!moved();$('szn').textContent=moved()?'Some sizes here are different from the ones you gave me.':'These are your distances, plus my guesses for the first four.'};let old=null;try{old=JSON.parse(localStorage.getItem('ext2-before'))}catch(e){}
+u.onclick=()=>{f.disabled=!f.disabled;show()};r.onclick=()=>{put(REAL);show()};o.hidden=!old||Object.keys(REAL).every(k=>!Number.isFinite(old[k])||Math.abs(old[k]-REAL[k])<.04);o.onclick=()=>{put(old);try{localStorage.removeItem('ext2-before')}catch(e){}o.hidden=true;show()};on.push(show);show()}
 /* tell the viewer which plan is on screen */
 {const p=$('pb'),b=(t,f)=>{const q=document.createElement('button');q.textContent=t;q.onclick=f;p.append(q)},orig=()=>{HomePlan.write(HomePlan.KEY,null);S.len=11.5;S.dep=9.2;try{localStorage.setItem('ext2',JSON.stringify(S))}catch(e){}history.replaceState(null,'','/');location.reload()};
 if(CHANGED){p.hidden=false;const t=document.createElement('span');t.textContent=SHARED?'This is a plan someone shared with you.':'Showing your changed plan.';p.append(t);if(SHARED)b('Keep on this phone',()=>{HomePlan.write(HomePlan.KEY,SHARED);HomePlan.write(HomePlan.DRAFT,SHARED);all(1);history.replaceState(null,'','/');location.reload()});b('Original plan',()=>SHARED?(history.replaceState(null,'','/'),location.reload()):orig())}}
