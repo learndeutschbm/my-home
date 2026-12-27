@@ -10,16 +10,16 @@ const HomePlan = (() => {
   const FURNITURE = {
     king: ['King bed', 1.83, 1.98], queen: ['Queen bed', 1.52, 1.98], ward: ['Wardrobe', 1.22, .6], desk: ['Table', 1.1, .48], tv: ['TV', 1.6, .3], shelf: ['Shelf unit', 1.9, .34],
     dine: ['Dining table', 1.4, .8], sofa: ['Sofa', 2, .85], low: ['Coffee table', .9, .55], fridge: ['Fridge', .7, .68], sink: ['Counter with sink', 2.75, .58], hob: ['Counter with hob', 2.45, .58],
-    wash: ['Washing machine and sink', 1.3, .6], chairs: ['Two chairs', 1.5, .6], server: ['Camera screen and recorder', .84, .42],
+    wash: ['Washing machine and sink', 1.3, .6], chairs: ['Two chairs', 1.5, .6], server: ['Camera screen and recorder', .84, .42], show: ['Wall showcase', 1.2, .12],
   };
   const rooms = [['Big bedroom', 0, 0, 3.8, 4], ['Toilet', 0, 4, 1.9, 1.8], ['Hand wash', 1.9, 4, 1.9, 1.8], ['Bedroom 2', 0, 5.8, 3.8, 3.4], ['Attached toilet', 3.8, 7.6, 2.05, 1.6], ['Shelf', 3.8, 7.2, 2.05, .4], ['Living and dining', 3.8, 1, 3.9, 6.2], ['Sit-out', 7.7, 1, 3.8, 2], ['Stairs', 7.7, 3, 3.8, 2.4, 1], ['Kitchen', 7.7, 5.4, 3.8, 3.8], ['Work area', 5.85, 7.2, 1.85, 2]];
-  const items = [['king', 1.76, 1.2, 1.98, 1.83, 1], ['ward', .08, .08, .6, 1.22, 3], ['ward', .08, 3.05, .6, .72, 3], ['server', 2.86, .1, .84, .42, 0], ['queen', .95, 5.88, 1.52, 1.98, 0], ['ward', .08, 8.52, 1.22, .6, 2], ['desk', 1.4, 8.62, 1.1, .48, 2], ['tv', 5.98, 6.82, 1.6, .3, 2], ['shelf', 3.88, 7.22, 1.9, .34, 2], ['dine', 4.95, 4.55, 1.4, .8, 0], ['sofa', 3.95, 1.1, 2, .85, 0], ['sofa', 3.88, 2.15, .85, 1.5, 3], ['low', 5.1, 2.45, .9, .55, 0], ['fridge', 8.68, 5.5, .7, .68, 0], ['sink', 8.12, 8.55, 2.7, .58, 2], ['hob', 10.87, 6.1, .58, 3.03, 1], ['wash', 5.92, 7.28, .6, 1.3, 3], ['chairs', 9.6, 2.3, 1.5, .6, 2]];
+  const items = [['king', 1.76, 1.2, 1.98, 1.83, 1], ['ward', .08, .08, .6, 1.22, 3], ['ward', .08, 3.05, .6, .72, 3], ['server', 2.86, .1, .84, .42, 0], ['queen', .95, 5.88, 1.52, 1.98, 0], ['ward', .08, 8.52, 1.22, .6, 2], ['desk', 1.4, 8.62, 1.1, .48, 2], ['tv', 5.98, 6.82, 1.6, .3, 2], ['shelf', 3.88, 7.22, 1.9, .34, 2], ['dine', 4.75, 5.05, 1.5, .9, 0], ['sofa', 3.95, 1.1, 2, .85, 0], ['sofa', 3.88, 2.15, .85, 1.5, 3], ['low', 5.1, 2.45, .9, .55, 0], ['fridge', 7.95, 3.12, .7, .68, 0], ['sink', 8.12, 8.55, 2.7, .58, 2], ['hob', 10.87, 6.1, .58, 3.03, 1], ['wash', 5.92, 7.28, .6, 1.3, 3], ['chairs', 9.6, 2.3, 1.5, .6, 2], ['show', 3.87, 1.4, .12, 1.2, 3]];
   const opens = [[7, 1, 1.06, 'main'], [1, 2, 1.23, 'door'], [1, 2, 3.1, 'door'], [4, 1, .6, 'door'], [4, 1, 2.45, 'door'], [7, 1, 5.37, 'door'], [10, 3, 2.86, 'door'], [11, 2, 1.17, 'door'], [1, 0, 1.99, 'window3'], [1, 3, 2.18, 'window3'], [7, 0, 1.08, 'window'], [7, 0, 3.11, 'window'], [4, 3, 1.69, 'window3'], [4, 2, 1.91, 'window'], [10, 2, 1.85, 'window'], [10, 1, 1.9, 'window'], [9, 1, 1.2, 'window'], [2, 3, .9, 'small'], [5, 2, .95, 'small'], [3, 1, .9, 'gap', 1.6], [7, 1, 3.2, 'gap', 2.2]];
   const base = () => {
     const r = rooms.map(([n, x, y, w, h, d = 0], i) => ({ i: i + 1, n, x, y, w, h, d }));
     items.forEach(([f, x, y, w, h, d], k) => r.push({ i: 100 + k, n: FURNITURE[f][0], f, x, y, w, h, d }));
     [['Koodu', 1, 10, 1.6, 1], ['Steps', 9.2, 9.9, 1.1, 2.4]].forEach(([n, x, y, w, h], k) => r.push({ i: 200 + k, n, x, y, w, h, d: 0 }));
-    return { v: 3, r, o: opens.map(([r, s, p, t, l]) => (l ? { r, s, p, t, l } : { r, s, p, t })), pen: [] };
+    return { v: 3, b: 2, r, o: opens.map(([r, s, p, t, l]) => (l ? { r, s, p, t, l } : { r, s, p, t })), pen: [] };
   };
   const OUT = /koodu|well|tree|steps|\bcar\b|gate|drop|septic|tank/i;
 
@@ -32,9 +32,16 @@ const HomePlan = (() => {
     const o = q.o.filter((a) => a && r.some((b) => b.i === a.r) && [0, 1, 2, 3].includes(a.s) && num(a.p, -1, 90) && Object.hasOwn(OPENINGS, a.t))
       .map((a) => ({ r: a.r, s: a.s, p: a.p, t: a.t, ...(num(a.l, .05, 60) ? { l: a.l } : {}) }));
     const pen = Array.isArray(q.pen) ? q.pen.filter((l) => Array.isArray(l) && l.length < 3000 && l.every((p) => Array.isArray(p) && num(p[0], -90, 120) && num(p[1], -90, 120))).slice(0, 200) : [];
-    return { v: 3, r, o, pen };
+    return { v: 3, b: q.b === 2 ? 2 : 1, r, o, pen };
   };
-  const read = (k) => { try { return clean(JSON.parse(localStorage.getItem(k))); } catch (e) { return null; } };
+  /* plans saved before the inside photos came: move dining table and fridge to their real places unless they were moved by hand, and add the showcase */
+  const upgrade = (q) => {
+    if (!q || q.b === 2) return q; const now = base().r, was = { 109: [4.95, 4.55], 113: [8.68, 5.5] };
+    for (const id in was) { const a = q.r.find((r) => r.i === +id && r.f), n = now.find((r) => r.i === +id); if (a && Math.hypot(a.x - was[id][0], a.y - was[id][1]) < .02) Object.assign(a, n); }
+    if (q.r.some((r) => r.f) && !q.r.some((r) => r.i === 118)) { const i = q.r.findIndex((r) => r.i >= 200), n = now.find((r) => r.i === 118); i < 0 ? q.r.push(n) : q.r.splice(i, 0, n); }
+    q.b = 2; return q;
+  };
+  const read = (k) => { try { return upgrade(clean(JSON.parse(localStorage.getItem(k)))); } catch (e) { return null; } };
   const write = (k, q) => { try { q ? localStorage.setItem(k, JSON.stringify(q)) : localStorage.removeItem(k); return true; } catch (e) { return false; } };
 
   const encode = (q) => {
