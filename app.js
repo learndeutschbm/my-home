@@ -4,7 +4,7 @@
   const draw = /^\/draw/.test(location.pathname);
   bar.id = 'appbar';
   bar.setAttribute('aria-label', 'Main');
-  bar.innerHTML = `<a href="/" ${draw ? '' : 'aria-current="page"'}>House</a><a href="/draw" ${draw ? 'aria-current="page"' : ''}>Draw plan</a><button id="appshare">Share</button><button id="appinstall">Install</button>`;
+  bar.innerHTML = `<a href="/" ${draw ? '' : 'aria-current="page"'}>House</a><a href="/draw" ${draw ? 'aria-current="page"' : ''}>Draw plan</a><a href="/#pdf">PDF</a><button id="appshare">Share</button><button id="appinstall">Install</button>`;
   note.id = 'appnote';
   note.hidden = true;
   note.setAttribute('role', 'status');
