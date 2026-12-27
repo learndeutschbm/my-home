@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>My home: draw the plan</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#7a1f2b"><link rel="icon" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My home"><link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#161616,#f3f3ef);--soft:light-dark(#e8e8e3,#33332f);--paper:light-dark(#f7f6f1,#232321);--room:light-dark(#fff,#383834);--wet:light-dark(#cfe6ee,#2b4a55);--out:light-dark(#dbe6c4,#3f4d2f);--stair:light-dark(#dcd8d2,#4b4742);--red:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:900px;margin:auto}h1{font-size:25px;line-height:1.1;margin:0 0 4px}p{margin:0}.pad{padding:10px 14px}
+.row{display:flex;gap:8px;overflow-x:auto;padding:0 14px 10px}.wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+button,select,input{font:inherit;font-weight:500;min-height:46px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);padding:0 13px;flex:none}button{cursor:pointer}button:disabled{opacity:.4}.on,.go{background:#ffe600;color:#111}
+:focus-visible{outline:3px solid #0a7cff;outline-offset:1px}
+#w{position:relative;height:min(62vh,640px);background:var(--paper)}#s{display:block;width:100%;height:100%;touch-action:none}#s text{fill:var(--ink)}
+#z{position:absolute;right:10px;top:10px;display:grid;gap:8px}#z button{width:46px;padding:0;font-size:22px;background:#fff;color:#111;box-shadow:0 1px 4px #0004}
+#ed{min-height:96px}label{display:grid;gap:2px;font-size:14px}label input{width:92px}#nm{width:170px}
+textarea{width:100%;height:200px;font:inherit;background:var(--soft);color:var(--ink);border:0;border-radius:6px;padding:10px}
+</style></head><body><main>
+<div class="pad"><h1>Draw my ground floor</h1><p id="hint"></p></div>
+<div class="row" id="tools"></div>
+<div id="w"><svg id="s" role="application" aria-label="Ground floor drawing"></svg><div id="z"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zf" aria-label="Show everything">◎</button></div></div>
+<div class="pad" id="ed"></div>
+<div class="pad wrap"><label>Add<select id="add"></select></label><button id="un">Undo</button><button id="ut"></button><button id="em">Start empty</button><button id="rs">Reset plan</button></div>
+<div class="pad"><button id="cp" class="go" style="width:100%">Copy plan for Claude</button><p id="msg" role="status"></p><textarea id="out" readonly hidden aria-label="Plan details"></textarea></div>
+</main><script>
+{
+const $=i=>document.getElementById(i),KEY='groundplan2',s=$('s');
+/* sizes in metres; x to the right, y away from the road */
+const base=()=>({r:[['Big bedroom',0,0,3.8,4],['Toilet',0,4,1.9,1.8],['Hand wash',1.9,4,1.9,1.8],['Bedroom 2',0,5.8,3.8,3.4],['Attached toilet',3.8,7.6,1.95,1.6],['Shelf',3.8,7.2,2.05,.4],['Living and dining',3.8,1,3.9,6.2],['Sit-out',7.7,1,3.8,2],['Stairs',7.7,3,3.8,2.4,1],['Kitchen',7.7,5.4,3.8,3.8],['Work area',5.85,7.2,1.85,2],['Koodu',1,10,1.6,1],['Steps',9.2,9.9,1.1,2.4,0]].map(([n,x,y,w,h,d],i)=>({i:i+1,n,x,y,w,h,d:d||0})),o:[],pen:[]});
+/* room number, side, centre along the side, type */
+base.fix=q=>{q.o=[[7,1,1.06,'main'],[1,2,1.23,'door'],[1,2,3.1,'door'],[4,1,.6,'door'],[4,1,2.5,'door'],[7,1,5.37,'door'],[10,3,2.86,'door'],[11,2,1.17,'door'],[1,0,1.99,'window'],[1,3,2.18,'window'],[7,0,1.08,'window'],[7,0,3.11,'window'],[4,3,1.69,'window'],[4,2,1.91,'window'],[10,2,1.85,'window'],[10,1,1.9,'window']].map(([r,s,p,t])=>({r,s,p,t}));return q};
+let q=base.fix(base()),tool='move',sel=0,ft=1,hist=[],cx=6,cy=6,vw=17,line=null;
+const OUTS=/koodu|well|tree|steps|car|gate|drop|septic|tank/i,WET=/toilet|wash|bath/i,ST=/stair|step/i;
+const ADD=[['Bedroom',3.6,3.6],['Toilet',1.5,2.2],['Living',4,4],['Dining',3,3],['Kitchen',3,3],['Work area',2,2.5],['Hand wash',1.2,1.2],['Store',1.8,1.8],['Sit-out',3,2],['Stairs',2.2,3],['Passage',1.2,3],['Prayer room',1.6,1.6],['Other room',3,3],['Well',2,2],['Koodu',1.6,1],['Steps',1.1,2.4],['Septic tank',2.4,1.4],['Tree',1,1],['Car',1.7,4],['Wall with drop',12,.4],['Gate',3,.3]];
+const ok=d=>d&&Array.isArray(d.r)&&d.r.every(r=>typeof r.n==='string'&&[r.i,r.x,r.y,r.w,r.h].every(Number.isFinite))&&Array.isArray(d.o)&&d.o.every(o=>Number.isFinite(o.p)&&Number.isFinite(o.s))&&Array.isArray(d.pen)&&d.pen.every(l=>Array.isArray(l)&&l.every(p=>p.every(Number.isFinite)));
+const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),F=m=>ft?(m*3.28084).toFixed(1).replace('.0','')+' ft':m.toFixed(2).replace(/0$/,'').replace('.0','')+' m',Fs=m=>F(m).split(' ')[0];
+const u=()=>vw/(s.clientWidth||360),by=i=>q.r.find(r=>r.i===i);
+/* sides: 0 road, 1 right, 2 back, 3 left; p is the centre, measured along the side */
+const LEN={door:.85,main:1.1,window:1.2},opn=o=>{const r=by(o.r);if(!r)return null;const v=o.s%2,L=v?r.h:r.w,l=Math.min(LEN[o.t]||.9,L),p=Math.max(l/2,Math.min(L-l/2,o.p));return v?{x:o.s===1?r.x+r.w:r.x,y:r.y+p,v,l}:{x:r.x+p,y:o.s===2?r.y+r.h:r.y,v,l}};
+const T=(x,y,t,z,b)=>`<text x="${x}" y="${-y}" font-size="${z}" text-anchor="middle" dominant-baseline="central" ${b?'font-weight="700"':''}>${t}</text>`;
+function draw(){const k=u(),h=k*(s.clientHeight||400);s.setAttribute('viewBox',`${cx-vw/2} ${-cy-h/2} ${vw} ${h}`);
+ let o='';const g=ft?.3048*2:1,x0=Math.floor((cx-vw/2)/g),x1=Math.ceil((cx+vw/2)/g),y0=Math.floor((cy-h/2)/g),y1=Math.ceil((cy+h/2)/g);if((x1-x0)<90){let d='';for(let i=x0;i<=x1;i++)d+=`M${i*g} ${-cy-h/2}v${h}`;for(let i=y0;i<=y1;i++)d+=`M${cx-vw/2} ${-i*g}h${vw}`;o+=`<path d="${d}" stroke="var(--ink)" stroke-opacity=".09" stroke-width="${k}"/>`}
+ o+=`<rect x="-60" y="3.6" width="130" height="3" fill="var(--soft)"/>`+T(cx,-5.1,'ROAD',16*k,1);
+ const rs=[...q.r].sort((a,b)=>(a.i===sel)-(b.i===sel));
+ for(const r of rs){const out=OUTS.test(r.n),S=r.i===sel,rd=/well|tree/i.test(r.n);o+=`<rect x="${r.x}" y="${-r.y-r.h}" width="${r.w}" height="${r.h}" ${rd?`rx="${Math.min(r.w,r.h)/2}"`:''} fill="var(--${WET.test(r.n)?'wet':ST.test(r.n)?'stair':out?'out':'room'})" ${S?'fill-opacity=".85"':''} stroke="${S?'#0a7cff':'var(--ink)'}" stroke-width="${S?.16:out?.06:.14}"/>`;
+  if(ST.test(r.n)){const v=!(r.d%2),L=v?r.h:r.w,n=Math.max(3,Math.round(L/.28));let d='';for(let i=1;i<n;i++)d+=v?`M${r.x} ${-r.y-i*L/n}h${r.w}`:`M${r.x+i*L/n} ${-r.y}v${-r.h}`;const X=r.x+r.w/2,Y=-r.y-r.h/2,a=Math.min(L*.36,1.2),[dx,dy]=[[0,-1],[1,0],[0,1],[-1,0]][r.d];o+=`<path d="${d}" stroke="var(--ink)" stroke-opacity=".35" stroke-width=".03"/><path d="M${X-dx*a} ${Y-dy*a}L${X+dx*a} ${Y+dy*a}m${-dx*.3-dy*.2} ${-dy*.3-dx*.2}L${X+dx*a} ${Y+dy*a}l${-dx*.3+dy*.2} ${-dy*.3+dx*.2}" fill="none" stroke="var(--red)" stroke-width=".07"/>`}}
+ for(const a of q.o){const p=opn(a);if(!p)continue;const d=p.v?`M${p.x} ${-p.y-p.l/2}v${p.l}`:`M${p.x-p.l/2} ${-p.y}h${p.l}`;o+=`<path d="${d}" stroke="var(--paper)" stroke-width=".22"/><path d="${d}" stroke="${a.t==='window'?'#2f97c4':'var(--red)'}" stroke-width="${a.t==='main'?.2:.13}"/>`}
+ for(const r of rs){const p=r.n.split(' '),z0=Math.min(15*k,.62),tw=r.n.length*z0*.56>r.w-.15&&p.length>1,ls=tw?[p.slice(0,Math.ceil(p.length/2)).join(' '),p.slice(Math.ceil(p.length/2)).join(' ')]:[r.n],m=Math.max(...ls.map(t=>t.length)),z=Math.max(Math.min(z0,(r.w-.1)/(m*.56)),8*k),X=r.x+r.w/2,sz=r.h>z*(ls.length+1)*1.15,H=ls.length+(sz?1:0);let Y=r.y+r.h/2+(H-1)/2*z*1.12;for(const t of ls){o+=T(X,Y,esc(t),z,1);Y-=z*1.12}if(sz)o+=T(X,Y,`${Fs(r.w)} × ${Fs(r.h)}`,Math.max(Math.min(z,(r.w-.1)/5.6),7*k))}
+ for(const l of[...q.pen,...(line?[line]:[])])o+=`<polyline points="${l.map(p=>p[0]+','+-p[1]).join(' ')}" fill="none" stroke="#e0249a" stroke-width="${3*k}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const r=by(sel);if(r&&tool==='move')for(const[a,b]of HD)o+=`<circle cx="${r.x+a*r.w}" cy="${-r.y-b*r.h}" r="${10*k}" fill="#0a7cff" stroke="#fff" stroke-width="${2.5*k}"/>`;
+ s.innerHTML=o}
+const HD=[[0,0],[1,0],[0,1],[1,1],[.5,0],[.5,1],[0,.5],[1,.5]];
+const HI={move:'Tap a room to select it. Drag it to move, or drag the blue dots to change its size.',door:'Tap a wall to put a door. Tap a door to remove it.',main:'Tap a wall to put the main door. Tap it again to remove it.',window:'Tap a wall to put a window. Tap a window to remove it.',pen:'Draw anything with your finger, such as an arrow or the land edge. Undo removes it.'};
+function ui(){$('tools').innerHTML=[['move','Move and size'],['door','Door'],['main','Main door'],['window','Window'],['pen','Pen']].map(([t,n])=>`<button data-t="${t}" class="${t===tool?'on':''}">${n}</button>`).join('');$('hint').textContent=HI[tool];$('ut').textContent=ft?'Use metres':'Use feet';$('un').disabled=!hist.length;ed()}
+function ed(){const r=by(sel);$('ed').innerHTML=r?`<div class="wrap"><label>Name<input id="nm" maxlength="30"></label><label>Width, ${ft?'ft':'m'}<input id="wd" type="number" inputmode="decimal" step="0.1" min="0.3"></label><label>Depth, ${ft?'ft':'m'}<input id="dp" type="number" inputmode="decimal" step="0.1" min="0.3"></label>${ST.test(r.n)?'<button id="ar">Turn arrow</button>':'<button id="sw">Turn room</button>'}<button id="de">Delete</button></div>`:'<p>Nothing selected. Width is along the road, depth is front to back.</p>';if(!r)return;$('nm').value=r.n;const f=ft?3.28084:1;$('wd').value=+(r.w*f).toFixed(2);$('dp').value=+(r.h*f).toFixed(2);
+ $('nm').onchange=e=>{keep();r.n=e.target.value.trim()||'Room';save()};for(const[i,k]of[['wd','w'],['dp','h']])$(i).onchange=e=>{const v=+e.target.value/f;if(v>=.2&&v<60){keep();r[k]=v;save()}};
+ if($('ar'))$('ar').onclick=()=>{keep();r.d=(r.d+1)%4;save()};if($('sw'))$('sw').onclick=()=>{keep();[r.w,r.h]=[r.h,r.w];save()};$('de').onclick=()=>{keep();q.r=q.r.filter(a=>a!==r);q.o=q.o.filter(o=>o.r!==r.i);sel=0;save()}}
+const keep=()=>{hist.push(JSON.stringify(q));if(hist.length>60)hist.shift()},store=()=>{try{localStorage.setItem(KEY,JSON.stringify(q))}catch(e){}},save=()=>{store();$('out').hidden=true;$('msg').textContent='';ui();draw()};
+const at=e=>{const b=s.getBoundingClientRect(),k=u();return[cx+(e.clientX-b.left-b.width/2)*k,cy-(e.clientY-b.top-b.height/2)*k]};
+const hit=p=>{const a=q.r.filter(r=>p[0]>=r.x-.1&&p[0]<=r.x+r.w+.1&&p[1]>=r.y-.1&&p[1]<=r.y+r.h+.1).sort((a,b)=>a.w*a.h-b.w*b.h);return a[0]};
+const snap=(v,ax,me)=>{const m=11*u();let b=null,d=m;for(const r of q.r)if(r!==me)for(const e of ax?[r.y,r.y+r.h]:[r.x,r.x+r.w])if(Math.abs(e-v)<d){d=Math.abs(e-v);b=e}return b??Math.round(v*20)/20};
+const zoom=(f,c=[cx,cy])=>{const n=Math.max(5,Math.min(50,vw*f)),g=n/vw;cx=c[0]+(cx-c[0])*g;cy=c[1]+(cy-c[1])*g;vw=n;draw()};
+const fit=()=>{const a=q.r;if(!a.length){cx=6;cy=4;vw=17}else{const x0=Math.min(...a.map(r=>r.x)),x1=Math.max(...a.map(r=>r.x+r.w)),y0=Math.min(-4,...a.map(r=>r.y)),y1=Math.max(...a.map(r=>r.y+r.h));cx=(x0+x1)/2;cy=(y0+y1)/2;vw=Math.max(x1-x0+1.4,(y1-y0+1)*(s.clientWidth||360)/(s.clientHeight||400))}draw()};
+const P=new Map;let g=null,mv=0,multi=false,d0=0;
+s.addEventListener('pointerdown',e=>{s.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size>1){multi=true;if(g?.kept&&g.t){q=JSON.parse(hist.pop());draw()}g=null;line=null;const[a,b]=[...P.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);return}
+ multi=false;mv=0;const p=at(e),r=by(sel);g={p,x:e.clientX,y:e.clientY};if(tool==='pen'){line=[p];return}if(tool!=='move')return;
+ if(r){const k=u();let m=24*k;for(const h of HD){const d=Math.hypot(r.x+h[0]*r.w-p[0],r.y+h[1]*r.h-p[1]);if(d<m){m=d;g.t='size';g.h=h}}if(!g.t&&p[0]>=r.x&&p[0]<=r.x+r.w&&p[1]>=r.y&&p[1]<=r.y+r.h)g.t='move';g.r={...r}}});
+s.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];P.set(e.pointerId,n);const k=u();if(P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d0>10)zoom(d0/d,at({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2}));d0=d;cx-=(n[0]-o[0])/2*k;cy+=(n[1]-o[1])/2*k;draw();return}if(multi||!g)return;
+ if(!mv&&Math.hypot(n[0]-g.x,n[1]-g.y)<7)return;mv=1;const p=at(e);if(line){line.push(p);draw();return}
+ if(!g.t){cx-=(n[0]-o[0])*k;cy+=(n[1]-o[1])*k;draw();return}if(!g.kept){keep();g.kept=1}const r=by(sel),dx=p[0]-g.p[0],dy=p[1]-g.p[1],a=g.r;
+ if(g.t==='move'){for(const[c,z,d,ax]of[['x','w',dx,0],['y','h',dy,1]]){const v=a[c]+d,s1=snap(v,ax,r),s2=snap(v+a[z],ax,r)-a[z];r[c]=Math.abs(s2-v)<Math.abs(s1-v)&&Math.abs(s2-v)>1e-9?s2:s1}}
+ else for(const[c,z,d,ax,t]of[['x','w',dx,0,g.h[0]],['y','h',dy,1,g.h[1]]]){if(t===.5)continue;if(t===1){const v=snap(a[c]+a[z]+d,ax,r);r[z]=Math.max(.3,v-a[c])}else{const v=Math.min(snap(a[c]+d,ax,r),a[c]+a[z]-.3);r[c]=v;r[z]=a[c]+a[z]-v}}draw()});
+const up=e=>{if(!P.delete(e.pointerId)||P.size)return;if(multi){multi=false;return}if(line){if(line.length>1){keep();q.pen.push(line.map(p=>p.map(v=>+v.toFixed(2))))}line=null;save();return}if(!g)return;const c=g;g=null;if(mv){if(c.t)save();return}if(e.type!=='pointerup')return;
+ const p=c.p;if(tool==='move'){const r=hit(p);sel=r&&r.i!==sel?r.i:r&&c.t?sel:0;ui();draw();return}
+ const k=u();let b=-1,d=.55*Math.max(1,30*k);q.o.forEach((o,i)=>{const w=opn(o);if(!w)return;const D=w.v?Math.hypot(w.x-p[0],Math.max(0,Math.abs(w.y-p[1])-w.l/2)):Math.hypot(Math.max(0,Math.abs(w.x-p[0])-w.l/2),w.y-p[1]);if(D<Math.min(d,18*k)){d=D;b=i}});if(b>=0){keep();q.o.splice(b,1);save();return}
+ let m=34*k,f=null;for(const r of q.r){if(OUTS.test(r.n))continue;for(let i=0;i<4;i++){const v=i%2,ln=[r.y,r.x+r.w,r.y+r.h,r.x][i],al=v?p[1]-r.y:p[0]-r.x,L=v?r.h:r.w,D=Math.abs((v?p[0]:p[1])-ln);if(al>-.2&&al<L+.2&&D<m){m=D;f={r:r.i,s:i,p:+al.toFixed(2),t:tool}}}}if(f){keep();if(tool==='main')q.o=q.o.filter(o=>o.t!=='main');q.o.push(f);save()}else $('msg').textContent='Tap closer to a wall.'};
+s.addEventListener('pointerup',up);s.addEventListener('pointercancel',up);s.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89,at(e))},{passive:false});
+$('zi').onclick=()=>zoom(.75);$('zo').onclick=()=>zoom(1.33);$('zf').onclick=fit;
+$('tools').onclick=e=>{const t=e.target.dataset.t;if(t){tool=t;if(t!=='move')sel=0;ui();draw()}};
+$('add').innerHTML='<option value="">Choose a room or thing</option>'+ADD.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join('');
+$('add').onchange=e=>{const a=ADD[e.target.value];e.target.value='';if(!a)return;keep();const i=Math.max(0,...q.r.map(r=>r.i))+1;q.r.push({i,n:a[0],x:Math.round((cx-a[1]/2)*20)/20,y:Math.round((cy-a[2]/2)*20)/20,w:a[1],h:a[2],d:0});sel=i;tool='move';save()};
+$('un').onclick=()=>{if(hist.length){q=JSON.parse(hist.pop());if(!by(sel))sel=0;save()}};$('ut').onclick=()=>{ft=ft?0:1;ui();draw()};
+$('em').onclick=()=>{keep();q={r:[],o:[],pen:[]};sel=0;save();fit()};$('rs').onclick=()=>{keep();q=base.fix(base());sel=0;save();fit()};
+$('cp').onclick=async()=>{const f=v=>v.toFixed(2),SD=['road','right','back','left'],t='My ground floor plan, in metres. x from left, y from the road side.\n'+q.r.map(r=>`${r.n}: x ${f(r.x)}, y ${f(r.y)}, width ${f(r.w)}, depth ${f(r.h)}${ST.test(r.n)?', arrow to '+['back','right','road','left'][r.d]:''}`).join('\n')+(q.o.length?'\nOpenings: '+q.o.filter(o=>by(o.r)).map(o=>`${o.t==='main'?'main door':o.t} on ${SD[o.s]} side of ${by(o.r).n} at ${f(o.p)}`).join('; '):'')+(q.pen.length?'\nPen lines: '+q.pen.map(l=>{const n=Math.max(1,Math.ceil(l.length/12));return l.filter((_,i)=>i%n===0||i===l.length-1).map(p=>`(${p[0].toFixed(1)}, ${p[1].toFixed(1)})`).join(' ')}).join(' | '):'');
+ $('out').value=t;$('out').hidden=false;try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied. Paste it into the chat.'}catch(e){$('out').select();$('msg').textContent='Select the text below, copy it and paste it into the chat.'}};
+const go=d=>{if(ok(d))q=d;else try{const v=JSON.parse(localStorage.getItem(KEY));if(ok(v))q=v}catch(e){}ui();fit()};
+window.claude?.hot?.snapshot?.(()=>q);const ro=new ResizeObserver(draw);ro.observe(s);
+window.claude?.hot?.ready?window.claude.hot.ready(go):go(window.claude?.hot?.data);
+}
+</script><script src="/app.js"></script>
+</body></html>
